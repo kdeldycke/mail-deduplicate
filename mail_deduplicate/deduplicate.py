@@ -1006,6 +1006,15 @@ class Deduplicate:
         self.stats: Counter[Stat] = Counter()
         """Deduplication statistics. Unset statistics naturally read as zero."""
 
+        self.loaded: int = 0
+        """Number of mails the sources held when they were opened.
+
+        Only sizes the progress bar of the hashing step. `Stat.MAIL_FOUND` is counted
+        from the listing that step reads instead, as another program can deliver or
+        remove mails between the two steps. A maildir takes no lock that would stop
+        it.
+        """
+
         self.failures = FailureLog()
         """The errors no rule explains, each of which put a mail or a duplicate set
         aside."""
@@ -1156,6 +1165,9 @@ class Deduplicate:
         """
         for box in boxes:
             for mail_id in iter_mail_ids(box):
+                # Each mail counted here gets exactly one outcome from `absorb()`,
+                # which is what `check_stats()` verifies.
+                self.stats[Stat.MAIL_FOUND] += 1
                 entry = self.cache.lookup(box, mail_id) if self.cache else None
                 if entry is not None:
                     absorb(self.restore_cached(box, mail_id, entry))
@@ -1270,10 +1282,10 @@ class Deduplicate:
                 self.sources[box._path] = box
                 self.source_formats[box_format_of(box)] += 1
 
-                # Track global mail count.
+                # Counted to warn about an empty source and to size the progress
+                # bar of the hashing step.
                 mail_found = len(box)
                 logging.info(f"{mail_found} mails found.")
-                self.stats[Stat.MAIL_FOUND] += mail_found
                 found += mail_found
         except (OSError, MailboxError) as expt:
             if isinstance(expt, OSError) and expt.errno == errno.EMFILE:
@@ -1285,6 +1297,7 @@ class Deduplicate:
                 ) from expt
             raise MailSourceError(f"Cannot read {path}: {expt}") from expt
 
+        self.loaded += found
         if not found:
             logging.warning(f"No mail found in {path}.")
 
@@ -1426,7 +1439,7 @@ class Deduplicate:
         jobs = self.jobs
 
         with step_progressbar(
-            length=self.stats[Stat.MAIL_FOUND],
+            length=self.loaded,
             label="Hashed mails",
             show_pos=True,
         ) as progress:
@@ -1439,6 +1452,13 @@ class Deduplicate:
                 ):
                     absorb(read_and_compute(box, mail_id))
                     progress.update(1)
+
+        found = self.stats[Stat.MAIL_FOUND]
+        if found != self.loaded:
+            logging.warning(
+                f"The sources held {self.loaded} mails when loaded, but {found} when "
+                "hashed: another program changed them during the run."
+            )
 
         if self.cache:
             # One transaction for the whole step, so an interrupted run leaves the

@@ -6,6 +6,7 @@
 > This version is **not released yet** and is under active development.
 
 - End an unexpected error raised before the first step with a bug report too, instead of a bare traceback.
+- Fix a false statistics bug report when another program delivers or removes mails during a run, and warn about the change instead.
 - Raise the `click-extra` floor to `10.3.0`, which now builds the bug reports, and drop the direct `extra-platforms` dependency.
 - Give each module its own API page in the documentation, and anchor each changelog release on its version.
 

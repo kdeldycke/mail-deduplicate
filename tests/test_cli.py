@@ -32,6 +32,7 @@ from click_extra.test_suite import load_test_suite, run_test_suite
 
 from mail_deduplicate.__main__ import WORKER_RERUN_ERROR, main
 from mail_deduplicate.cli import PRESET_OPTIONS, Preset, RegexpType
+from mail_deduplicate.deduplicate import Deduplicate
 from mail_deduplicate.mail import DedupMailMixin
 
 from .conftest import MailFactory, assert_one_line_error, check_box, metrics
@@ -198,6 +199,52 @@ def test_parallel_run_matches_sequential(invoke, make_box, strategy):
     assert parallel.stdout == sequential.stdout
     # The same mails, not only as many of them.
     assert acted_upon(parallel) == acted_upon(sequential)
+
+
+@pytest.mark.parametrize("jobs", ("1", "2"))
+@pytest.mark.parametrize(
+    ("change", "found"), (("deliver", "5"), ("remove", "3")), ids=("deliver", "remove")
+)
+def test_sources_changed_between_steps(
+    invoke, make_box, monkeypatch, jobs, change, found
+):
+    """A mail delivered or removed after the load step must not break the stats.
+
+    The hashing step lists each box again, so it can see more or fewer mails than the
+    load step counted. The run must count the mails it hashed, and warn.
+    See: https://github.com/kdeldycke/mail-deduplicate/issues/1143
+    """
+    apple = MailFactory(message_id="<apple@nohost.com>")
+    pear = MailFactory(message_id="<pear@nohost.com>")
+    plum = MailFactory(message_id="<plum@nohost.com>")
+    box_path, _, _ = make_box(Maildir, [apple, apple, pear, plum])
+
+    hash_all = Deduplicate.hash_all
+
+    def change_then_hash(self):
+        box = Maildir(box_path, create=False)
+        if change == "deliver":
+            box.add(MailFactory(message_id="<cherry@nohost.com>").render())
+        else:
+            box.remove(next(iter(box.keys())))
+        hash_all(self)
+
+    monkeypatch.setattr(Deduplicate, "hash_all", change_then_hash)
+
+    result = invoke(
+        f"--jobs={jobs}",
+        "--strategy=discard-all-but-one",
+        "--action=delete-discarded",
+        "--dry-run",
+        box_path,
+    )
+
+    assert result.exit_code == 0, result.output
+    assert metrics(result.stdout)["Found"] == found
+    assert (
+        f"The sources held 4 mails when loaded, but {found} when hashed"
+        in result.stderr
+    )
 
 
 @pytest.mark.parametrize("jobs", ("1", "2"))
