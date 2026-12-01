@@ -868,6 +868,8 @@ def test_action_error_names_its_mail(
     assert "mail_deduplicate.bug_report:" not in block
     assert "Fingerprint of a mail involved:" in block
     assert box_path not in block
+    assert [text for text in MAIL_FACTORY_CONTENT if text in block] == []
+    assert box_path not in saved_report(result.stderr)
 
 
 def test_error_before_the_steps_ends_with_a_report(invoke, make_box, monkeypatch):
