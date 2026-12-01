@@ -381,6 +381,17 @@ class AnyValueIn(Predicate):
 
 
 class MdedupCommand(Command):
+    """The `mdedup` command, with a help screen that lists every strategy.
+
+    ```{todo}
+    Drop the `("py:meth", "invoke")` entry of `nitpick_ignore` in `docs/conf.py`
+    once a click-extra release newer than `10.4.0` qualifies the cross-references
+    of the `Command.__init__` docstring. Autodoc appends that docstring here, and
+    its bare `invoke` target resolves against this module, where it does not
+    exist.
+    ```
+    """
+
     def format_help(
         self,
         ctx: Context,  # type: ignore[override]

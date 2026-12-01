@@ -181,6 +181,8 @@ nitpicky = True
 nitpick_ignore = [
     ("py:class", "click._termui_impl.ProgressBar"),
     ("py:class", "cloup.constraints.conditions.Predicate"),
+    # XXX Temporary: see the `{todo}` of `mail_deduplicate.cli.MdedupCommand`.
+    ("py:meth", "invoke"),
 ]
 
 # Only categories with no actionable source fix belong here. Re-audit on every
