@@ -48,6 +48,9 @@ ASSETS_DIR = PROJECT_ROOT / "docs" / "assets"
 CAPTURE_SCRIPT = PROJECT_ROOT / "docs" / "cli_screenshots_update.py"
 """Script drawing the CLI captures the readme and the docs embed."""
 
+CLI_PAGE = DOCS_DIR / "cli.md"
+"""Documentation page with the help screen of every command."""
+
 DESIGN_PAGE = PROJECT_ROOT / "docs" / "design.md"
 """Documentation page with the table of the presets."""
 
@@ -137,6 +140,22 @@ def test_formats_page_lists_each_box_format(box_format):
     page = FORMATS_PAGE.read_text(encoding="UTF-8")
     row = re.compile(rf"^\| `{box_format}` ", flags=re.MULTILINE)
     assert row.search(page), f"`docs/formats.md` has no table row for `{box_format}`."
+
+
+@pytest.mark.once
+def test_cli_page_renders_the_command_tree():
+    """`docs/cli.md` renders the help of every command from one `{click:tree}` block.
+
+    The block covers each option by construction, so only its removal can leave an
+    option out of the published reference.
+    """
+    if not CLI_PAGE.is_file():
+        pytest.skip(NO_DOCS)
+
+    page = CLI_PAGE.read_text(encoding="UTF-8")
+    assert re.search(r"^```\{click:tree\} mdedup$", page, flags=re.MULTILINE), (
+        "`docs/cli.md` has no `{click:tree} mdedup` block."
+    )
 
 
 def _pages_embedding(stem: str) -> list[Path]:
