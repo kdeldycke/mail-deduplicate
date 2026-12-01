@@ -3,7 +3,6 @@ flowchart LR
 
     subgraph primary-deps [Primary dependencies]
         click_extra{{"`click-extra`"}}
-        extra_platforms{{"`extra-platforms`"}}
     end
 
     pygments(["`pygments`"])
@@ -18,6 +17,7 @@ flowchart LR
     accessible_pygments(["`accessible-pygments`"])
     click_0(["`click`"])
     colorama(["`colorama`"])
+    extra_platforms(["`extra-platforms`"])
     mdit_py_plugins(["`mdit-py-plugins`"])
     pluggy(["`pluggy`"])
     pyyaml(["`pyyaml`"])
@@ -53,7 +53,7 @@ flowchart LR
     subgraph grp_docs [--group docs]
         sphinx{{"`sphinx >=8`"}}
         pytest{{"`pytest >=9`"}}
-        myst_parser{{"`myst-parser >=5.1`"}}
+        myst_parser{{"`myst-parser >=5.2`"}}
         furo{{"`furo >=2025.9.25`"}}
         sphinx_autodoc_typehints{{"`sphinx-autodoc-typehints >=2.4`"}}
         pytest_cov{{"`pytest-cov >=7`"}}
@@ -79,8 +79,7 @@ flowchart LR
         grp_test_pytest_randomly{{"`pytest-randomly >=3.3.1`"}}
     end
 
-    mail_deduplicate ==>|" >=10 "| click_extra
-    mail_deduplicate ==>|" >=14 "| extra_platforms
+    mail_deduplicate ==>|" >=10.3 "| click_extra
     sphinx --> pygments
     sphinx --> requests
     sphinx --> docutils
@@ -105,8 +104,8 @@ flowchart LR
     click_extra --> docutils
     click_extra --> packaging
     click_extra --> cloup
-    click_extra --> extra_platforms
     click_extra --> click_0
+    click_extra --> extra_platforms
     click_extra --> tabulate
     click_extra --> tomlrt
     click_extra --> wcmatch
@@ -143,7 +142,6 @@ flowchart LR
     sphinxcontrib_mermaid --> sphinx
     sphinxcontrib_mermaid --> jinja2
     sphinxcontrib_mermaid --> pyyaml
-    extra_platforms --> pytest
     sphinxcontrib_jquery --> sphinx
     pytest_github_actions_annotate_failures --> pytest
     pytest_randomly --> pytest
@@ -162,6 +160,7 @@ flowchart LR
     cloup --> click_0
     markdown_it_py --> mdurl
     accessible_pygments --> pygments
+    extra_platforms --> pytest
     mdit_py_plugins --> markdown_it_py
     sphinx_basic_ng --> sphinx
     sphinx_last_updated_by_git --> sphinx
@@ -250,7 +249,6 @@ flowchart LR
     style mail_deduplicate stroke-width:3px
     style click_extra stroke-width:3px
     style coverage stroke-width:3px
-    style extra_platforms stroke-width:3px
     style furo stroke-width:3px
     style myst_parser stroke-width:3px
     style pytest stroke-width:3px
