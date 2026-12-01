@@ -8,12 +8,12 @@ flowchart LR
 
     pygments(["`pygments`"])
     requests(["`requests`"])
+    docutils(["`docutils`"])
     jinja2(["`jinja2`"])
     packaging(["`packaging`"])
     typing_extensions(["`typing-extensions`"])
     beautifulsoup4(["`beautifulsoup4`"])
     cloup(["`cloup`"])
-    docutils(["`docutils`"])
     markdown_it_py(["`markdown-it-py`"])
     accessible_pygments(["`accessible-pygments`"])
     click_0(["`click`"])
@@ -55,11 +55,11 @@ flowchart LR
         pytest{{"`pytest >=9`"}}
         myst_parser{{"`myst-parser >=5.1`"}}
         furo{{"`furo >=2025.9.25`"}}
+        sphinx_autodoc_typehints{{"`sphinx-autodoc-typehints >=2.4`"}}
         pytest_cov{{"`pytest-cov >=7`"}}
         pytest_xdist{{"`pytest-xdist >=3.7`"}}
         sphinx_datatables{{"`sphinx-datatables >=1`"}}
         sphinxcontrib_mermaid{{"`sphinxcontrib-mermaid >=1.2.3`"}}
-        sphinx_autodoc_typehints{{"`sphinx-autodoc-typehints >=2.4`"}}
         sphinxcontrib_jquery{{"`sphinxcontrib-jquery >=4`"}}
         coverage{{"`coverage >=7.11`"}}
         pytest_github_actions_annotate_failures{{"`pytest-github-actions-annotate-failures >=0.2`"}}
@@ -83,9 +83,9 @@ flowchart LR
     mail_deduplicate ==>|" >=14 "| extra_platforms
     sphinx --> pygments
     sphinx --> requests
+    sphinx --> docutils
     sphinx --> jinja2
     sphinx --> packaging
-    sphinx --> docutils
     sphinx --> colorama
     sphinx --> alabaster
     sphinx --> babel
@@ -102,9 +102,9 @@ flowchart LR
     click_extra --> pytest
     click_extra --> myst_parser
     click_extra --> pygments
+    click_extra --> docutils
     click_extra --> packaging
     click_extra --> cloup
-    click_extra --> docutils
     click_extra --> extra_platforms
     click_extra --> click_0
     click_extra --> tabulate
@@ -117,8 +117,8 @@ flowchart LR
     pytest --> pluggy
     pytest --> iniconfig
     myst_parser --> sphinx
-    myst_parser --> jinja2
     myst_parser --> docutils
+    myst_parser --> jinja2
     myst_parser --> markdown_it_py
     myst_parser --> mdit_py_plugins
     myst_parser --> pyyaml
@@ -127,6 +127,10 @@ flowchart LR
     furo --> beautifulsoup4
     furo --> accessible_pygments
     furo --> sphinx_basic_ng
+    sphinx_autodoc_typehints --> sphinx
+    sphinx_autodoc_typehints --> pygments
+    sphinx_autodoc_typehints --> docutils
+    sphinx_autodoc_typehints --> typing_extensions
     pytest_cov --> pytest
     pytest_cov --> coverage
     pytest_cov --> pluggy
@@ -140,8 +144,6 @@ flowchart LR
     sphinxcontrib_mermaid --> jinja2
     sphinxcontrib_mermaid --> pyyaml
     extra_platforms --> pytest
-    sphinx_autodoc_typehints --> sphinx
-    sphinx_autodoc_typehints --> typing_extensions
     sphinxcontrib_jquery --> sphinx
     pytest_github_actions_annotate_failures --> pytest
     pytest_randomly --> pytest
