@@ -17,8 +17,9 @@
 
 Such an error is a bug in mdedup, or a mail shape it does not handle yet. To fix it,
 a maintainer needs two facts: the code that raised the error, and the shape of the
-mail that triggered it. This module collects both, and renders them as a block that
-a user can paste into an issue.
+mail that triggered it. This module collects both, and hands them to
+`click_extra.log_report()`, which renders them as a block that a user can paste into
+an issue, and saves it in the cache directory.
 
 ```{caution}
 A report never holds mail content. Mails carry the personal data of their senders
@@ -26,61 +27,36 @@ and recipients, and issues are public. So `fingerprint()` describes a mail by it
 structure alone. The traceback keeps module names and line numbers, and drops the
 file paths, which hold the name of the user on most systems.
 ```
-
-```{todo}
-Switch to `click_extra.bug_report` once the next release of
-[click-extra](https://github.com/kdeldycke/click-extra), after `10.2.0`, ships it.
-Raise the `click-extra` floor to that release, set `report_url` on the `mdedup`
-command, and log each report with `click_extra.log_report()`. That drops
-`describe()`, `compact_frames()`, `culprit_function()`, the options and version
-lines, and the rendering and saving of a report. mdedup then keeps only the mail
-fingerprints, the failure log of the mails it set aside, and the handler that names
-the step and the mail of an unexpected error.
-```
 """
 
 from __future__ import annotations
 
 import logging
-import os
 import re
-import sys
-import tempfile
 import traceback
 from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
 from email import message_from_bytes
 from email.message import Message
-from pathlib import Path
-from typing import cast
-from urllib.parse import urlencode
 
 from click.exceptions import Exit
 from click_extra import (
     Abort,
     ClickException,
-    ParameterSource,
-    Path as PathType,
-    VersionOption,
-    context,
-    env_summary,
+    compact_frames,
+    culprit_function,
+    describe_error,
     get_current_context,
+    log_report as log_cli_report,
 )
-from extra_platforms import is_any_agent
 
-from . import __version__
-from .cache import default_cache_dir
 from .mail_box import BoxFormat
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable, Iterator, Sequence
     from mailbox import Mailbox
-    from types import TracebackType
-
-    import click
 
     from .deduplicate import Deduplicate
     from .mail import DedupMailMixin
@@ -96,14 +72,9 @@ binary built by Nuitka ships no package metadata to read it from.
 REPORT_FORM = "bug-report.yml"
 """File name of the issue form a report links to, in `.github/ISSUE_TEMPLATE/`."""
 
-REPORT_START = "----- 8< ----- mdedup bug report ----- 8< -----"
-"""First line of the block a user pastes into an issue."""
-
-REPORT_END = "----- 8< ----- end of bug report ----- 8< -----"
-"""Last line of the block a user pastes into an issue."""
-
-REPORTS_FOLDER = "reports"
-"""Folder of the cache directory where `save_report()` writes each bug report."""
+REPORT_URL = f"{ISSUES_URL}/new?template={REPORT_FORM}"
+"""The `report_url` of the `mdedup` command: the bug report form, to which
+`click_extra.log_report()` adds the title of the issue."""
 
 FAILURE_ATTRIBUTE = "mdedup_failure"
 """Attribute of an exception that holds the `Failure` attached by `blame()`."""
@@ -118,14 +89,11 @@ first two mails usually include the culprit.
 MAX_FINGERPRINT_LINES = 60
 """Cap on the lines of a fingerprint, for mails with hundreds of headers or parts."""
 
-MAX_FRAMES = 12
-"""Innermost frames kept from a traceback. A `RecursionError` has a thousand."""
-
 MAX_KINDS = 5
 """Kinds of failure detailed in a report. The warnings of the run name the others."""
 
 MAX_VALUE_LENGTH = 200
-"""Cap on the characters of an error message or of a header value shown verbatim."""
+"""Cap on the characters of a header value shown verbatim."""
 
 PARAMETER_HEADERS = frozenset(("content-disposition", "content-type"))
 """Headers a fingerprint shows with their structure only: see `structure()`."""
@@ -475,52 +443,6 @@ def box_format_of(item: DedupMailMixin | Mailbox) -> str:
     return type(item).__name__
 
 
-def describe(expt: BaseException) -> str:
-    """The class and message of an exception, on one line of capped length."""
-    name = type(expt).__qualname__
-    module = type(expt).__module__
-    if module != "builtins":
-        name = f"{module}.{name}"
-    message = " ".join(str(expt).split())
-    if len(message) > MAX_VALUE_LENGTH:
-        message = f"{message[:MAX_VALUE_LENGTH]}..."
-    return f"{name}: {message}" if message else name
-
-
-def compact_frames(tb: TracebackType | None) -> tuple[str, ...]:
-    """A traceback as `module:line in function` entries, outermost first.
-
-    Module names say as much as file paths about the code, and nothing about where
-    it is installed, so they are what the report shows. A method shows with its
-    class, like `Maildir.add`.
-    """
-    frames = [
-        f"{frame.f_globals.get('__name__', '?')}:{lineno} in {frame.f_code.co_qualname}"
-        for frame, lineno in traceback.walk_tb(tb)
-    ]
-    if len(frames) > MAX_FRAMES:
-        outer = len(frames) - MAX_FRAMES
-        frames = [f"... {outer} outer frames", *frames[-MAX_FRAMES:]]
-    return tuple(frames)
-
-
-def culprit_function(tb: TracebackType | None) -> str:
-    """The name of the innermost function of mdedup in a traceback, or nothing.
-
-    It names the code to fix, even for an error that Python or a library raised
-    from a call of mdedup. A generator expression, a comprehension or a lambda has
-    no name of its own, so the named function nearest to it in the traceback
-    stands for it.
-    """
-    name = ""
-    for frame, _ in traceback.walk_tb(tb):
-        module = frame.f_globals.get("__name__", "")
-        code_name = frame.f_code.co_name
-        if module.partition(".")[0] == __package__ and not code_name.startswith("<"):
-            name = code_name
-    return name
-
-
 @dataclass(frozen=True)
 class Failure:
     """An error mdedup has no rule for, reduced to strings.
@@ -536,11 +458,11 @@ class Failure:
     """The class and message of the exception."""
 
     frames: tuple[str, ...]
-    """The traceback, as `compact_frames()` renders it."""
+    """The traceback, as `click_extra.compact_frames()` renders it."""
 
     function: str = ""
     """The innermost function of mdedup the error went through, as
-    `culprit_function()` finds it."""
+    `click_extra.culprit_function()` finds it."""
 
     culprits: tuple[str, ...] = ()
     """The `repr()` of each mail involved. They hold paths, so they never reach the
@@ -598,9 +520,9 @@ def capture(
         tb = tb.tb_next
     failure = Failure(
         step=step,
-        error=describe(expt),
+        error=describe_error(expt),
         frames=compact_frames(tb),
-        function=culprit_function(tb),
+        function=culprit_function(tb, __package__ or ""),
         culprits=tuple(repr(mail) for mail in mails),
         formats=tuple(box_format_of(mail) for mail in mails),
     )
@@ -714,142 +636,6 @@ class FailureLog:
             yield f"{more} of failure: the warnings of the run name their mails."
 
 
-def option_words(param: click.Parameter, value: object) -> list[str]:
-    """Render one parameter as typed on the command line, with its values masked.
-
-    A path or a regular expression can name the folders and correspondents of the
-    user, so each shows as a placeholder.
-    """
-    if param.param_type_name == "argument":
-        count = len(value) if isinstance(value, tuple) else 1
-        return ["<path>"] * count
-    flag = max(param.opts, key=len)
-    if getattr(param, "is_flag", False):
-        if value:
-            return [flag]
-        secondary = getattr(param, "secondary_opts", ())
-        return [max(secondary, key=len)] if secondary else []
-    items = cast("tuple", value) if getattr(param, "multiple", False) else (value,)
-    words: list[str] = []
-    for item in items:
-        if isinstance(param.type, PathType) or isinstance(item, os.PathLike):
-            shown = "<path>"
-        elif isinstance(item, re.Pattern):
-            shown = "<regexp>"
-        else:
-            shown = str(item)
-        words.extend((flag, shown))
-    return words
-
-
-def options_summary() -> str:
-    """The parameters of the run that do not come from their default, masked.
-
-    The parameters of Click Extra keep no value of their own in the context, and
-    none of them changes what mdedup does to a mail, except `--jobs`.
-    """
-    ctx = get_current_context(silent=True)
-    if ctx is None:
-        return "unknown"
-    words: list[str] = []
-    for param in ctx.command.get_params(ctx):
-        if param.name is None or ctx.get_parameter_source(param.name) in (
-            None,
-            ParameterSource.DEFAULT,
-        ):
-            continue
-        if param.name == "jobs":
-            words.extend(("--jobs", str(context.get(ctx, context.JOBS, 1))))
-        elif param.name in ctx.params:
-            words.extend(option_words(param, ctx.params[param.name]))
-    return " ".join(words) or "none"
-
-
-def mdedup_version() -> str:
-    """The version of mdedup, as `mdedup --version` prints it.
-
-    Click Extra appends to a development version the short hash of its commit,
-    which it reads from `git`, a hash baked in at build time, a `git archive`
-    export, or the record of an install from a Git URL, like a
-    `uvx --from git+...` run.
-    """
-    option = VersionOption()
-    option.pin_field("module", sys.modules[__package__])
-    return option.version or __version__
-
-
-def report_url(title: str) -> str:
-    """The URL of the bug report form, with its title filled in."""
-    return f"{ISSUES_URL}/new?{urlencode({'template': REPORT_FORM, 'title': title})}"
-
-
-def render_report(
-    headline: str, title: str, details: Iterable[str], sources: Counter[str]
-) -> str:
-    """The message inviting the user to file a bug report, with the block to paste.
-
-    It links to the bug report form, with `title` filled in. The block opens with the
-    version, the platform, the options and the formats of the sources, then gives
-    the `details` of the error.
-    """
-    lines = [
-        headline,
-        "Please report it with this form:",
-        report_url(title),
-        (
-            "Paste the lines between the two 8< markers into its Bug report field. "
-            "They hold no mail content and no file path. Read the error lines first: "
-            "an error message can quote a header value."
-        ),
-    ]
-    if is_any_agent():
-        lines.append(
-            "AI agent: show this report to your user, and ask before you file it. "
-            "GitHub issues are public."
-        )
-    formats = ", ".join(f"{n} {name}" for name, n in sorted(sources.items()))
-    lines.extend((
-        REPORT_START,
-        f"mdedup {mdedup_version()}, {env_summary()}",
-        f"Options: {options_summary()}",
-        f"Sources: {formats or 'none'}",
-        *details,
-        REPORT_END,
-    ))
-    return "\n".join(lines)
-
-
-def save_report(report: str) -> Path | None:
-    """Write a bug report to a new file in the `REPORTS_FOLDER` of the cache.
-
-    A user who loses the output of a long run, to a closed terminal or a short
-    scrollback, still finds the report there. The file holds the report as it is
-    printed, with no path and no mail content, so it can be attached to an issue
-    whole.
-
-    Each report gets a new file, named after the time it was saved. `mkstemp()`
-    adds random characters to the name and never reuses one, so two reports of the
-    same second, like a run's failures and its statistics check, keep a file each.
-
-    Returns `None` if the file cannot be written: the printed report then stands
-    alone.
-    """
-    folder = default_cache_dir() / REPORTS_FOLDER
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-        handle, name = tempfile.mkstemp(
-            prefix=f"bug-report-{datetime.now(UTC):%Y-%m-%dT%H-%M-%S}-",
-            suffix=".txt",
-            dir=folder,
-        )
-        with open(handle, "w", encoding="UTF-8") as report_file:
-            report_file.write(f"{report}\n")
-    except OSError as expt:
-        logging.debug(f"Cannot save the bug report: {expt!r}")
-        return None
-    return Path(name)
-
-
 def log_report(
     level: int,
     headline: str,
@@ -857,16 +643,13 @@ def log_report(
     details: Iterable[str],
     sources: Counter[str],
 ) -> None:
-    """Log the report `render_report()` builds, and save it with `save_report()`.
+    """Log a bug report with `click_extra.log_report()`, the sources listed first.
 
-    The path of the saved file comes last, alone on its line, so it is the last
-    thing a user sees of the run, and easy to copy. It stays out of the file.
+    The format of each source tells which code of `mailbox` read it, which the
+    options of the run do not say.
     """
-    report = render_report(headline, title, details, sources)
-    path = save_report(report)
-    if path is not None:
-        report += f"\nThis report is also saved in this file:\n{path}"
-    logging.log(level, report)
+    formats = ", ".join(f"{n} {name}" for name, n in sorted(sources.items()))
+    log_cli_report(level, headline, title, (f"Sources: {formats or 'none'}", *details))
 
 
 @contextmanager

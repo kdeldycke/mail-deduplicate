@@ -500,7 +500,6 @@ version = "9.7.2.dev0"
 source = { editable = "." }
 dependencies = [
     { name = "click-extra", extra = ["toml"] },
-    { name = "extra-platforms" },
 ]
 
 [package.dev-dependencies]
@@ -540,15 +539,12 @@ test = [
 docs = ">=3.14"
 
 [package.metadata]
-requires-dist = [
-    { name = "click-extra", extras = ["toml"], specifier = ">=10" },
-    { name = "extra-platforms", specifier = ">=14" },
-]
+requires-dist = [{ name = "click-extra", extras = ["toml"], specifier = ">=10.3" }]
 
 [package.metadata.requires-dev]
 docs = [
-    { name = "click-extra", extras = ["pytest"], marker = "python_full_version >= '3.14'", specifier = ">=10" },
-    { name = "click-extra", extras = ["sphinx"], marker = "python_full_version >= '3.14'", specifier = ">=10.2" },
+    { name = "click-extra", extras = ["pytest"], marker = "python_full_version >= '3.14'", specifier = ">=10.3" },
+    { name = "click-extra", extras = ["sphinx"], marker = "python_full_version >= '3.14'", specifier = ">=10.3" },
     { name = "coverage", marker = "python_full_version >= '3.14'", specifier = ">=7.11" },
     { name = "extra-platforms", extras = ["pytest"], marker = "python_full_version >= '3.14'", specifier = ">=14" },
     { name = "furo", marker = "python_full_version >= '3.14'", specifier = ">=2025.9.25" },
@@ -569,7 +565,7 @@ docs = [
     { name = "sphinxext-opengraph", marker = "python_full_version >= '3.14'", specifier = ">=0.13" },
 ]
 test = [
-    { name = "click-extra", extras = ["pytest"], specifier = ">=10" },
+    { name = "click-extra", extras = ["pytest"], specifier = ">=10.3" },
     { name = "coverage", specifier = ">=7.11" },
     { name = "extra-platforms", extras = ["pytest"], specifier = ">=14" },
     { name = "pytest", specifier = ">=9" },

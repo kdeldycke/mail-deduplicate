@@ -46,7 +46,7 @@ from cloup.constraints import If, accept_none, require_all
 from cloup.constraints.conditions import Predicate
 
 from .action import Action
-from .bug_report import report_unexpected_errors
+from .bug_report import REPORT_URL, report_unexpected_errors
 from .cache import default_cache_path
 from .deduplicate import BodyHasher, Deduplicate, step_progressbar
 from .mail import TimeSource
@@ -525,6 +525,9 @@ def ignored_step_options(ctx) -> list[str]:
 @command(
     cls=MdedupCommand,
     short_help="Deduplicate mail boxes.",
+    # An error outside the steps, which `report_unexpected_errors()` does not
+    # wrap, also ends with a bug report. Each report links to this form.
+    report_url=REPORT_URL,
     # Refuse configuration files carrying keys that match no CLI option: a
     # silently ignored typo can turn a destructive run into the wrong one.
     config_strict=True,

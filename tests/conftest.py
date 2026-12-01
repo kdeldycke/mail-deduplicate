@@ -29,10 +29,10 @@ from textwrap import dedent
 from uuid import uuid4
 
 import pytest
+from click_extra.bug_report import REPORT_START
 from click_extra.pytest import runner  # noqa: F401
 
 from mail_deduplicate.action import Action
-from mail_deduplicate.bug_report import REPORT_START
 from mail_deduplicate.cli import (
     DEFAULT_HASH_HEADERS,
     DEFAULT_MINIMAL_HEADERS,

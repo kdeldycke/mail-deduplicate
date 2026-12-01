@@ -29,27 +29,33 @@ from importlib.metadata import metadata
 from mailbox import Maildir, mbox
 from pathlib import Path
 
+import click
 import pytest
+from click_extra.bug_report import (
+    MAX_FRAMES,
+    MAX_MESSAGE_LENGTH,
+    REPORT_END,
+    REPORT_START,
+    REPORTS_FOLDER,
+    cli_version,
+    report_form_url,
+    save_report,
+)
 
 from mail_deduplicate import bug_report, deduplicate
 from mail_deduplicate.bug_report import (
     FAILURE_ATTRIBUTE,
     ISSUES_URL,
-    REPORT_END,
-    REPORT_START,
-    REPORTS_FOLDER,
+    REPORT_URL,
     SAMPLES,
     FailureLog,
     blame,
     capture,
     fingerprint,
     log_report,
-    mdedup_version,
-    render_report,
-    report_url,
-    save_report,
 )
 from mail_deduplicate.cache import default_cache_dir
+from mail_deduplicate.cli import mdedup
 from mail_deduplicate.deduplicate import (
     Deduplicate,
     DuplicateSet,
@@ -128,6 +134,11 @@ EIGHT_BIT_MAIL = (
 ).encode()
 """A mail with 8-bit header values, a body its charset cannot decode and a `Date`
 that is no date, as in https://github.com/kdeldycke/mail-deduplicate/issues/954"""
+
+
+def report_url(title: str) -> str:
+    """The URL of the bug report form that a report links to, with `title` filled in."""
+    return report_form_url(REPORT_URL, title)
 
 
 def report_block(output: str) -> str:
@@ -421,9 +432,9 @@ def test_traceback_keeps_the_innermost_frames():
         frames = capture(expt, "hashing").frames
 
     # This test, then each of the calls to `dive()`.
-    outer = 1 + depth + 1 - bug_report.MAX_FRAMES
+    outer = 1 + depth + 1 - MAX_FRAMES
     assert frames[0] == f"... {outer} outer frames"
-    assert len(frames) == bug_report.MAX_FRAMES + 1
+    assert len(frames) == MAX_FRAMES + 1
     assert re.fullmatch(r"tests\.test_bug_report:\d+ in dive", frames[-1])
 
 
@@ -442,7 +453,7 @@ def test_traceback_keeps_the_innermost_frames():
         ),
         pytest.param(
             ValueError("melon " * 100),
-            f"ValueError: {('melon ' * 100)[: bug_report.MAX_VALUE_LENGTH]}...",
+            f"ValueError: {('melon ' * 100)[:MAX_MESSAGE_LENGTH]}...",
             id="long-message",
         ),
         pytest.param(KeyError(), "KeyError", id="no-message"),
@@ -584,21 +595,29 @@ def test_report_version_matches_version_option():
         check=True,
     )
 
-    assert result.stdout == f"mdedup, version {mdedup_version()}\n"
+    with click.Context(mdedup, info_name="mdedup") as ctx:
+        assert result.stdout == f"mdedup, version {cli_version(ctx)}\n"
 
 
-@pytest.mark.parametrize("agent", (True, False))
-def test_agents_ask_their_user_first(monkeypatch, agent):
-    """An AI agent is asked to show the report to its user before filing it."""
-    monkeypatch.setattr(bug_report, "is_any_agent", lambda: agent)
-    report = render_report("Headline.", "Title.", ("Detail.",), Counter({"mbox": 2}))
-    assert ("AI agent: show this report to your user" in report) is agent
-    assert f"\n{ISSUES_URL}/new?template=bug-report.yml&title=Title.\n" in report
-    block = report_block(report)
-    assert f"mdedup {mdedup_version()}, Python " in block
-    assert "Sources: 2 mbox" in block
-    assert "Options: unknown" in block
-    assert "Detail." in block
+def test_report_links_the_form_and_names_the_sources(caplog):
+    """A report links to the bug report form, with its title filled in.
+
+    Its block names mdedup and its version, then gives the formats of the sources
+    before the details.
+    """
+    with (
+        click.Context(mdedup, info_name="mdedup") as ctx,
+        caplog.at_level(logging.ERROR),
+    ):
+        sources = Counter({"mbox": 2})
+        log_report(logging.ERROR, "Headline.", "Title.", ("Detail.",), sources)
+        version = cli_version(ctx)
+
+    assert f"\n{ISSUES_URL}/new?template=bug-report.yml&title=Title.\n" in caplog.text
+    block = report_block(caplog.text)
+    assert f"mdedup {version}, Python " in block
+    assert "Options: none\nSources: 2 mbox\nDetail." in block
+    assert block in saved_report(caplog.text)
 
 
 @ALL_FORMATS
@@ -849,6 +868,29 @@ def test_action_error_names_its_mail(
     assert "mail_deduplicate.bug_report:" not in block
     assert "Fingerprint of a mail involved:" in block
     assert box_path not in block
+
+
+def test_error_before_the_steps_ends_with_a_report(invoke, make_box, monkeypatch):
+    """An unexpected error raised before the steps also ends with a bug report.
+
+    No step is running, so the report names the function of the command, and neither
+    a step nor a source format.
+    """
+    box_path, _, _ = make_box(Maildir, [MailFactory()])
+
+    def fail(conf):
+        raise RuntimeError("Unexpected kiwi.")
+
+    monkeypatch.setattr("mail_deduplicate.cli.Deduplicate", fail)
+
+    result = invoke("--action=delete-discarded", "--dry-run", box_path)
+
+    assert result.exit_code == 1
+    assert report_url("RuntimeError in mdedup") in result.stderr
+    block = report_block(result.stderr)
+    assert "RuntimeError: Unexpected kiwi." in block
+    assert "Sources:" not in block
+    assert box_path not in block
     assert [text for text in MAIL_FACTORY_CONTENT if text in block] == []
     assert box_path not in saved_report(result.stderr)
 
@@ -1046,7 +1088,10 @@ def test_statistics_self_check_reports_a_bug(config, caplog, operator, found, re
     dedup.stats[Stat.MAIL_FOUND] = found
     dedup.stats[Stat.MAIL_RETAINED] = retained
 
-    with pytest.raises(SystemExit) as exc:
+    with (
+        click.Context(mdedup, info_name="mdedup"),
+        pytest.raises(SystemExit) as exc,
+    ):
         dedup.assert_stats(Stat.MAIL_FOUND, operator, Stat.MAIL_RETAINED)
 
     assert exc.value.code == 115
@@ -1060,8 +1105,9 @@ def test_statistics_self_check_reports_a_bug(config, caplog, operator, found, re
 
 def test_saved_reports_never_overwrite():
     """Each report gets a file of its own, even two saved within the same second."""
-    first = save_report("First report.")
-    second = save_report("Second report.")
+    with click.Context(mdedup, info_name="mdedup") as ctx:
+        first = save_report("First report.", ctx)
+        second = save_report("Second report.", ctx)
 
     assert first is not None
     assert second is not None
@@ -1077,8 +1123,11 @@ def test_report_stands_alone_when_it_cannot_be_saved(caplog):
     folder.parent.mkdir(parents=True, exist_ok=True)
     folder.write_text("A file where the cache folder goes.", encoding="UTF-8")
 
-    assert save_report("Report.") is None
-    with caplog.at_level(logging.ERROR):
+    with (
+        click.Context(mdedup, info_name="mdedup") as ctx,
+        caplog.at_level(logging.ERROR),
+    ):
+        assert save_report("Report.", ctx) is None
         log_report(logging.ERROR, "Headline.", "Title.", ("Detail.",), Counter())
 
     assert "Headline." in caplog.text

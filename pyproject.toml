@@ -66,12 +66,10 @@ classifiers = [
 # - aligns minimal Python requirements to ours,
 # - adds new explicit support Python version.
 dependencies = [
-  # 10.0.0 adds the get_cache_dir() that cache.py calls, and its [toml] extra writes
-  # --export-config toml with tomlrt.
-  "click-extra[toml]>=10",
-  # bug_report.py asks is_any_agent(), added in 10.0.0. Aligned to the 14.0.0 floor
-  # of click-extra 10.0.0, the lowest release any install can resolve.
-  "extra-platforms>=14",
+  # 10.3.0 adds the log_report(), compact_frames() and report_url that bug_report.py
+  # and cli.py build the bug reports on. Its [toml] extra writes --export-config toml
+  # with tomlrt.
+  "click-extra[toml]>=10.3",
 ]
 urls.Changelog = "https://github.com/kdeldycke/mail-deduplicate/blob/main/changelog.md"
 urls.Documentation = "https://kdeldycke.github.io/mail-deduplicate"
@@ -88,12 +86,13 @@ scripts.mdedup = "mail_deduplicate.__main__:main"
 ## Unless the package has been referenced in sections above, in which case we align the version specifier.
 test = [
   # Aligned to the runtime click-extra floor.
-  "click-extra[pytest]>=10",
+  "click-extra[pytest]>=10.3",
   # coverage 7.11.0 is the first release that declares support for Python 3.15,
   # the newest version this project lists.
   "coverage>=7.11",
-  # Aligned to the runtime extra-platforms floor. The [pytest] extra provides the
-  # skip_windows decorator the tests import.
+  # The [pytest] extra provides the skip_windows decorator the tests import. Aligned
+  # to the 14.0.0 floor of click-extra 10.3.0, the lowest release any install can
+  # resolve.
   "extra-platforms[pytest]>=14",
   # Pytest 9.0.0 introduced support for native TOML configuration files.
   "pytest>=9",
@@ -116,16 +115,16 @@ docs = [
   # docs/tests.md documents the tests/ modules, which autodoc can only import with
   # the test dependencies installed.
   { include-group = "test" },
-  # 10.2.0 adds the years_since() that docs/conf.py imports, and stacks the
-  # installation methods of docs/install.md in vertical tabs.
-  "click-extra[sphinx]>=10.2",
+  # Aligned to the runtime click-extra floor, which also provides the years_since()
+  # that docs/conf.py imports.
+  "click-extra[sphinx]>=10.3",
   # furo 2024.8.6+ supports Sphinx 8; floored at a recent CalVer release.
   "furo>=2025.9.25",
   # myst-parser 5.2 adds the `docutils` heading slug preset that docs/conf.py sets:
   # 5.1 reads the name as an import path and fails the build.
   "myst-parser>=5.2",
-  # Aligned to the Sphinx 8.0.0 floor of myst-parser 5.1 and of the sphinx extra of
-  # click-extra 10.0.0, the lowest release any install can resolve.
+  # Aligned to the Sphinx 8.0.0 floor of myst-parser 5.2 and of the sphinx extra of
+  # click-extra 10.3.0, the lowest release any install can resolve.
   "sphinx>=8",
   # sphinx-autodoc-typehints 2.4.0 is the first release that requires Sphinx 8, the
   # floor above.
