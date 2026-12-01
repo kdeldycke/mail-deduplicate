@@ -1,4 +1,4 @@
-# {octicon}`book` Man pages
+# {octicon}`repo` Man pages
 
 `mdedup` carries a Unix manual page, generated from the live command while this site builds. So the manual always describes the release it ships beside, and nobody writes it by hand.
 
