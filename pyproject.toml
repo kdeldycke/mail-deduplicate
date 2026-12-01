@@ -121,9 +121,9 @@ docs = [
   "click-extra[sphinx]>=10.2",
   # furo 2024.8.6+ supports Sphinx 8; floored at a recent CalVer release.
   "furo>=2025.9.25",
-  # myst-parser 5.1 ships the native "alert" extension (enabled in docs/conf.py)
-  # that renders GitHub-style alerts as admonitions; earlier 5.x reject "alert".
-  "myst-parser>=5.1",
+  # myst-parser 5.2 adds the `docutils` heading slug preset that docs/conf.py sets:
+  # 5.1 reads the name as an import path and fails the build.
+  "myst-parser>=5.2",
   # Aligned to the Sphinx 8.0.0 floor of myst-parser 5.1 and of the sphinx extra of
   # click-extra 10.0.0, the lowest release any install can resolve.
   "sphinx>=8",

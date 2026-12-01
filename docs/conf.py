@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 from click_extra.sphinx.announcement import years_since
+from extra_platforms import is_github_ci
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -72,13 +73,8 @@ myst_enable_extensions = [
     # Render GitHub-style alerts (`> [!NOTE]`, `> [!IMPORTANT]`, ...) as
     # admonitions.
     "alert",
-    "attrs_block",
-    "attrs_inline",
-    "deflist",
     "replacements",
     "smartquotes",
-    "strikethrough",
-    "tasklist",
 ]
 # Allow plain mermaid fences (without curly braces), see
 # <https://github.com/mgaitan/sphinxcontrib-mermaid/issues/99#issuecomment-2339587001>.
@@ -89,7 +85,8 @@ myst_fence_as_directive = ["mermaid"]
 # GitHub. Drop to 3 if deeper headings ever collide into duplicate-anchor warnings.
 myst_heading_anchors = 6
 # Slug the anchors the way docutils builds section IDs, so the two always match.
-myst_heading_slug_func = "docutils.nodes.make_id"
+# myst-parser's `docutils` preset returns the IDs of docutils' `make_id`.
+myst_heading_slug_func = "docutils"
 
 # Fail the build on a warning a plain local build would let pass. myst-parser logs
 # a `myst.xref_missing` warning for a `#anchor` that matches no heading slug or
@@ -98,6 +95,10 @@ myst_heading_slug_func = "docutils.nodes.make_id"
 # exits 0 on warnings, unless the `sphinx.fail-on-warning` setting of the CI build
 # adds `--fail-on-warning`.
 click_extra_fail_on_warnings = ["click_extra.todo_unrendered", "myst.xref_missing"]
+
+# Anchor each changelog release on its version, like `#v9-7-1`, in place of a
+# positional `#idN`. See click-extra's click_extra/sphinx/changelog.py.
+click_extra_release_anchors = True
 
 mermaid_d3_zoom = True
 
@@ -241,6 +242,16 @@ html_baseurl = docs_site_url
 # translations or versions side by side. This site publishes one tree, so anything
 # but the bare link yields sitemap entries that 404.
 sitemap_url_scheme = "{link}"
+# The generated navigation pages hold no content a crawler should index.
+sitemap_excludes = ["genindex.html", "py-modindex.html", "search.html"]
+
+# Copy only the commands of a session block, without their prompt: `$ ` for a
+# shell, `>>> ` and `... ` for Python. A block holding no prompt is copied whole.
+# Matching Pygments classes instead (`.gp`, `.go`) misses the output of a
+# `{click:run}` block: its ANSI lexer draws colored lines as `-Ansi-*` spans and
+# plain ones as bare text, so no output line carries `.go`.
+copybutton_prompt_text = r"\$ |>>> |\.\.\. "
+copybutton_prompt_is_regexp = True
 
 # Absolute base of the OpenGraph tags. It reads the same constant as html_baseurl,
 # so og:url and the canonical link always name the same page.
@@ -322,12 +333,19 @@ def prune_build_artifacts(app: Sphinx, exception: Exception | None) -> None:
     Sphinx also creates `_sources/` whatever `html_copy_source` says, so switching
     that setting off leaves an empty directory. This hook deletes the directory
     only while it is empty.
+
+    The markers go in a GitHub Actions build alone. That build starts from an empty
+    output directory, and its tree is the one that gets published. A local
+    incremental build needs `.buildinfo`: without it, Sphinx compares file times
+    only, so a changed html-only setting like `html_title` leaves every page as it
+    was.
     """
     if exception:
         return
     outdir = Path(app.outdir)
-    for marker in (".buildinfo", ".buildinfo.bak"):
-        (outdir / marker).unlink(missing_ok=True)
+    if is_github_ci():
+        for marker in (".buildinfo", ".buildinfo.bak"):
+            (outdir / marker).unlink(missing_ok=True)
     sources = outdir / "_sources"
     if sources.is_dir() and not any(sources.iterdir()):
         sources.rmdir()
