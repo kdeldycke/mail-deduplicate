@@ -427,10 +427,6 @@ include = [ "lychee" ]
 # One API page per module, so each page follows the length of its module and not of
 # the whole package.
 docs.apidoc-extra-args = [ "--separate" ]
-# XXX Drop once `lint-deps` reports that this entry exempts nothing.
-lint-deps.allow.sphinx-design = """\
-  sphinx-design 0.8.0 is on PyPI: only a docs install under a cooldown fails, until 2026-11-17.\
-  """
 # Render the Click command tree as roff `.1` files and attach a
 # `mail-deduplicate-manpages.tar.gz` asset to every GitHub release. The script
 # target mirrors `click_extra_manpages` in `docs/conf.py`, so the release
