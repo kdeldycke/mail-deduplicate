@@ -21,12 +21,19 @@ Save this script as `make_playground.py`. It creates two overlapping `mbox` arch
 ```{click:source}
 :hide-source:
 import os
+import shutil
 import tempfile
+from pathlib import Path
 
 # Play the whole tutorial session from a scratch folder, like the reader would.
-# The original directory is restored by the last hidden block of this page.
+# Its name is fixed, so the paths the outputs print stay the same from one build
+# to the next: the folder is emptied first. The original directory is restored by
+# the last hidden block of this page.
 _original_cwd = os.getcwd()
-os.chdir(tempfile.mkdtemp(prefix="mdedup-tutorial-"))
+_playground = Path(tempfile.gettempdir()) / "mdedup-tutorial"
+shutil.rmtree(_playground, ignore_errors=True)
+_playground.mkdir()
+os.chdir(_playground)
 ```
 
 ```{click:source}
