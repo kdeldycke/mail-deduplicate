@@ -496,7 +496,7 @@ wheels = [
 
 [[package]]
 name = "mail-deduplicate"
-version = "9.7.2.dev0"
+version = "9.7.2"
 source = { editable = "." }
 dependencies = [
     { name = "click-extra", extra = ["toml"] },

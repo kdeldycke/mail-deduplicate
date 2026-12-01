@@ -1,9 +1,6 @@
 # Changelog
 
-## [`9.7.2.dev0` (unreleased)](https://github.com/kdeldycke/mail-deduplicate/compare/v9.7.1...main)
-
-> [!WARNING]
-> This version is **not released yet** and is under active development.
+## [`9.7.2` (2026-12-01)](https://github.com/kdeldycke/mail-deduplicate/compare/v9.7.1...v9.7.2)
 
 - End an unexpected error raised before the first step with a bug report too, instead of a bare traceback.
 - Raise the `click-extra` floor to `10.3.0`, which now builds the bug reports, and drop the direct `extra-platforms` dependency.
