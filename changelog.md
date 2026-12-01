@@ -5,6 +5,8 @@
 > [!WARNING]
 > This version is **not released yet** and is under active development.
 
+- Give each module its own API page in the documentation, and anchor each changelog release on its version.
+
 ## [`9.7.1` (2026-11-17)](https://github.com/kdeldycke/mail-deduplicate/compare/v9.7.0...v9.7.1)
 
 > [!NOTE]

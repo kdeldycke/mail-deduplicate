@@ -62,7 +62,7 @@ The `aggressive` preset trusts `Message-ID` alone. It also groups the copies who
 
 ### Default headers and mailing lists
 
-The [default headers](https://kdeldycke.github.io/mail-deduplicate/mail_deduplicate.html#mail_deduplicate.cli.DEFAULT_HASH_HEADERS) used for hashing are currently set to:
+The {data}`default headers <mail_deduplicate.cli.DEFAULT_HASH_HEADERS>` used for hashing are currently set to:
 
 - `Date`
 - `From`

@@ -36,8 +36,11 @@ TESTS_DIR = Path(__file__).parent
 PROJECT_ROOT = TESTS_DIR.parent
 """Repository root."""
 
-TESTS_PAGE = PROJECT_ROOT / "docs" / "tests.md"
-"""Documentation page with one section per module of the test suite."""
+DOCS_DIR = PROJECT_ROOT / "docs"
+"""Directory of the documentation sources."""
+
+TESTS_PAGE = DOCS_DIR / "tests.md"
+"""API page of the `tests` package, beside one `tests.{module}.md` page per module."""
 
 ASSETS_DIR = PROJECT_ROOT / "docs" / "assets"
 """Directory holding the pictures the readme and the docs embed."""
@@ -88,17 +91,25 @@ def test_design_page_spells_out_each_preset(preset):
 
 
 @pytest.mark.once
-def test_every_test_module_has_a_section():
-    """`docs/tests.md` has one section per module of the test suite, and no other.
+def test_every_test_module_has_a_page():
+    """Each module of the test suite has one API page under `docs/`, and no other.
 
-    No job generates those sections: a module added to `tests/` stays out of the
-    published page until someone writes its section.
+    `repomatic update-docs` writes the page of a new module, but never deletes the
+    page of a module that is gone: that page then fails the build on a module
+    autodoc cannot import.
     """
     if not TESTS_PAGE.is_file():
         pytest.skip(NO_DOCS)
 
-    page = TESTS_PAGE.read_text(encoding="UTF-8")
-    documented = set(re.findall(r"^\.\. automodule:: (\S+)$", page, flags=re.MULTILINE))
+    documented = {
+        module
+        for page in DOCS_DIR.glob("tests*.md")
+        for module in re.findall(
+            r"^\.\. automodule:: (\S+)$",
+            page.read_text(encoding="UTF-8"),
+            flags=re.MULTILINE,
+        )
+    }
     modules = {"tests"} | {
         f"tests.{path.stem}"
         for path in TESTS_DIR.glob("*.py")
@@ -107,8 +118,8 @@ def test_every_test_module_has_a_section():
 
     missing = sorted(modules - documented)
     stale = sorted(documented - modules)
-    assert not missing, f"`docs/tests.md` has no section for: {missing}."
-    assert not stale, f"`docs/tests.md` documents modules that do not exist: {stale}."
+    assert not missing, f"No API page documents: {missing}."
+    assert not stale, f"API pages document modules that do not exist: {stale}."
 
 
 @pytest.mark.once

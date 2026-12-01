@@ -425,6 +425,9 @@ abandoned-versions = [ "7.2.1", "7.2.2" ]
 # Opting in keeps `[tool.lychee]` in step with the bundled template. The sync
 # keeps the local entries and their comments, placed after the template's.
 include = [ "lychee" ]
+# One API page per module, so each page follows the length of its module and not of
+# the whole package.
+docs.apidoc-extra-args = [ "--separate" ]
 # XXX Drop once `lint-deps` reports that this entry exempts nothing.
 lint-deps.allow.sphinx-design = """\
   sphinx-design 0.8.0 is on PyPI: only a docs install under a cooldown fails, until 2026-11-17.\
