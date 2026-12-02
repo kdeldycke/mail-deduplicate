@@ -7,6 +7,9 @@
 
 ## [`9.7.2` (2026-12-01)](https://github.com/kdeldycke/mail-deduplicate/compare/v9.7.1...v9.7.2)
 
+> [!NOTE]
+> `9.7.2` is available on [🐍 PyPI](https://pypi.org/project/mail-deduplicate/9.7.2/) and [🐙 GitHub](https://github.com/kdeldycke/mail-deduplicate/releases/tag/v9.7.2).
+
 - End an unexpected error raised before the first step with a bug report too, instead of a bare traceback.
 - Raise the `click-extra` floor to `10.3.0`, which now builds the bug reports, and drop the direct `extra-platforms` dependency.
 - Fix a false statistics bug report when another program delivers or removes mails during a run, and warn about the change instead.
