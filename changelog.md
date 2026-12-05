@@ -1,6 +1,6 @@
 # Changelog
 
-## [`9.7.3.dev0` (unreleased)](https://github.com/kdeldycke/mail-deduplicate/compare/v9.7.2...main)
+## [`9.8.0.dev0` (unreleased)](https://github.com/kdeldycke/mail-deduplicate/compare/v9.7.2...main)
 
 > [!WARNING]
 > This version is **not released yet** and is under active development.
