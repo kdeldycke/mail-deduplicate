@@ -5,7 +5,13 @@ name: 🔒 Autolock
   schedule:
     - cron: "43 0 * * 1"
 
+permissions: {}
+
 jobs:
 
   autolock:
-    uses: kdeldycke/repomatic/.github/workflows/autolock.yaml@60ca3369768603e6f9bd4fa20bb214b55628f88b # v8.3.1
+    uses: kdeldycke/repomatic/.github/workflows/autolock.yaml@fbb99a04648e6137634a56d25711d15741248acc # v8.6.0
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
