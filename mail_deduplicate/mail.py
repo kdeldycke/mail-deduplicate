@@ -156,7 +156,7 @@ class DedupMailMixin(Message):
     its own file while file-based ones pack them all into the box's single file.
     """
 
-    defects: list = ()  # type: ignore[assignment]
+    defects: list = ()  # ty: ignore[invalid-assignment]
     """Fallback for the parsing defects dropped by `dehydrate()`.
 
     An empty tuple rather than a list, so it can be shared by every dehydrated mail
@@ -280,8 +280,8 @@ class DedupMailMixin(Message):
         # Drop the parsed message. The two core attributes are deleted rather than
         # emptied, so any unforeseen direct access fails loudly instead of silently
         # misreading the mail as empty.
-        del self._headers  # type: ignore[attr-defined]
-        del self._payload  # type: ignore[attr-defined]
+        del self._headers  # ty: ignore[missing-attribute]
+        del self._payload  # ty: ignore[missing-attribute]
         self._unixfrom = None
         self.preamble = None
         self.epilogue = None
@@ -614,7 +614,7 @@ class DedupMailMixin(Message):
         ctx = get_current_context(silent=True)
         renderer = render_table
         if ctx is not None:
-            renderer = ctx.find_root().render_table  # type: ignore[attr-defined]
+            renderer = ctx.find_root().render_table  # ty: ignore[missing-attribute]
         return "\n" + renderer(
             table_data, headers=headers, max_column_widths=(None, "auto")
         )

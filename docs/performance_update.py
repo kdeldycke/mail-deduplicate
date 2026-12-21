@@ -485,10 +485,10 @@ def harness(record_path: Path, args: list[str]) -> None:
             rereads[0] += 1
         hydrate(self)
 
-    cli.echo_step = timed_echo_step
-    Deduplicate.hash_all = timed_hash_all  # type: ignore[method-assign]
-    Deduplicate.build_sets = timed_build_sets  # type: ignore[method-assign]
-    DedupMailMixin.hydrate = counted_hydrate  # type: ignore[method-assign]
+    cli.echo_step = timed_echo_step  # ty: ignore[invalid-assignment]
+    Deduplicate.hash_all = timed_hash_all
+    Deduplicate.build_sets = timed_build_sets
+    DedupMailMixin.hydrate = counted_hydrate
 
     def dump() -> None:
         marks["end"] = time.perf_counter()

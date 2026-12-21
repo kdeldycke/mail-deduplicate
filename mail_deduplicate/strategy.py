@@ -70,7 +70,7 @@ def select_older(duplicates: DuplicateSet) -> set[DedupMailMixin]:
     return {
         mail
         for mail in duplicates.pool
-        if mail.timestamp < duplicates.newest_timestamp  # type: ignore[operator]
+        if mail.timestamp < duplicates.newest_timestamp  # ty: ignore[unsupported-operator]
     }
 
 
@@ -100,7 +100,7 @@ def select_newer(duplicates: DuplicateSet) -> set[DedupMailMixin]:
     return {
         mail
         for mail in duplicates.pool
-        if mail.timestamp > duplicates.oldest_timestamp  # type: ignore[operator]
+        if mail.timestamp > duplicates.oldest_timestamp  # ty: ignore[unsupported-operator]
     }
 
 
@@ -295,7 +295,7 @@ class Strategy(enum.Enum):
             func_id = self.value
         else:
             func_id = self.name.lower()
-        return globals()[func_id]  # type: ignore[no-any-return]
+        return globals()[func_id]
 
     @property
     def path_based(self) -> bool:

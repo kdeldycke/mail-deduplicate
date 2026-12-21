@@ -224,23 +224,6 @@ files.extend-exclude = [ ".git", ".gitignore", ".mailmap" ]
 # file type, so no glob is needed here. Filenames stay checked.
 type.svg.check-file = false
 
-[tool.mypy]
-# Type-check the bodies of unannotated functions too (matches upstream repomatic).
-check_untyped_defs = true
-warn_redundant_casts = true
-warn_unused_ignores = true
-warn_return_any = true
-warn_unreachable = true
-pretty = true
-warn_unused_configs = true
-overrides = [
-  # mypy checks at the Python 3.11 floor, and docs/conf.py imports Sphinx for
-  # its type hints. Sphinx 9.1 uses the `type` statement of Python 3.12, which
-  # stops the whole run on a syntax error. Skipping the import types every
-  # Sphinx name as `Any`.
-  { module = [ "sphinx.*" ], ignore_missing_imports = true, follow_imports = "skip" },
-]
-
 [tool.pytest]
 # https://docs.pytest.org/en/latest/customize.html#pyproject-toml
 addopts = [
@@ -264,6 +247,11 @@ addopts = [
   # copy of the package coexists with the source tree, as in distro builds.
   "--import-mode=importlib",
 ]
+# Dump the traceback of every thread when one test runs longer than this many
+# seconds, so a hang (a blocking call with no timeout) shows where it blocks
+# instead of running until the time limit of the job. The dump fails nothing,
+# and the test keeps running. Set it above the slowest test.
+faulthandler_timeout = "300"
 markers = [
   "once: Tests that only need to run once, not across the full CI matrix.",
 ]

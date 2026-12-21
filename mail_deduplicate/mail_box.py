@@ -63,9 +63,9 @@ def maildir_subpath(box: Mailbox, key: str) -> str:
     hand out the mail in the first place, so it is only re-validated on a miss.
     """
     try:
-        return cast("str", box._toc[key])  # type: ignore[attr-defined]
+        return cast("str", box._toc[key])  # ty: ignore[missing-attribute]
     except KeyError:
-        return cast("str", box._lookup(key))  # type: ignore[attr-defined]
+        return cast("str", box._lookup(key))  # ty: ignore[missing-attribute]
 
 
 def maildir_mail_path(box: Mailbox, key: str) -> str:
@@ -83,7 +83,7 @@ def eml_mail_path(box: Mailbox, key: str) -> str:
 
     An `eml` box opened on a single mail file holds that file alone.
     """
-    return cast("str", box._full_path(key))  # type: ignore[attr-defined]
+    return cast("str", box._full_path(key))  # ty: ignore[missing-attribute]
 
 
 def box_file_path(box: Mailbox, key: str) -> str:
@@ -108,9 +108,9 @@ def iter_mail_ids(box: Mailbox) -> Iterator[str]:
     their own iterator.
     """
     if isinstance(box, Maildir):
-        box._refresh()  # type: ignore[attr-defined]
+        box._refresh()  # ty: ignore[missing-attribute]
         # Iterate a copy: any later refresh rebuilds the table in place.
-        yield from list(box._toc)  # type: ignore[attr-defined]
+        yield from list(box._toc)  # ty: ignore[missing-attribute]
     else:
         yield from box.iterkeys()
 
@@ -123,24 +123,25 @@ def resolve_mail_path(box: Mailbox, key: str) -> str:
     """
     factory = box._factory
     assert factory is not None, "Box opened without a DedupMail factory."
-    return cast("str", factory.resolve_path(box, key))  # type: ignore[attr-defined]
+    return cast("str", factory.resolve_path(box, key))  # ty: ignore[missing-attribute]
 
 
 def make_dedup_mail(
     name: str,
     base: type,
     path_resolver: Callable[[Mailbox, str], str],
-) -> type:
+) -> type[DedupMailMixin]:
     """Create a DedupMail class for a mailbox message type.
 
     Deriving a mail's own location from its box is format-specific, so the resolver
     is baked into the class here instead of being branched on at runtime.
     """
-    return type(
+    mail_class = type(
         name,
         (DedupMailMixin, base),
         {"resolve_path": staticmethod(path_resolver)},
     )
+    return cast("type[DedupMailMixin]", mail_class)
 
 
 MaildirDedupMail = make_dedup_mail(
@@ -216,7 +217,7 @@ class EML(Mailbox):
             raise KeyError(key) from None
         # A BufferedReader covers _ProxyFile's runtime needs; typeshed's stricter
         # _GetFileReturn protocol (read1/readlines typed with int | None) rejects it.
-        return mailbox._ProxyFile(file)  # type: ignore[arg-type]
+        return mailbox._ProxyFile(file)  # ty: ignore[invalid-argument-type]
 
     def get_bytes(self, key) -> bytes:
         try:
@@ -710,7 +711,7 @@ def lock_box(box: Mailbox, force_unlock: bool) -> Mailbox:
                 "again with --force-unlock."
             ) from expt
         logging.warning("Box already locked! Forcing removal of lock...")
-        box._locked = True  # type: ignore[attr-defined]
+        box._locked = True  # ty: ignore[missing-attribute]
         box.unlock()
         box.lock()
     logging.debug("Box opened.")
@@ -762,7 +763,7 @@ def open_subfolders(box: Mailbox, force_unlock: bool) -> list[Mailbox]:
 
     try:
         if lacks_new(box):
-            box._toc_mtimes.pop("new")  # type: ignore[attr-defined]
+            box._toc_mtimes.pop("new")  # ty: ignore[missing-attribute]
         if isinstance(box, Maildir) and not is_maildir(Path(box._path)):
             if holds_cur(Path(box._path)):
                 logging.warning(
@@ -775,9 +776,8 @@ def open_subfolders(box: Mailbox, force_unlock: bool) -> list[Mailbox]:
             folder_list.append(lock_box(box, force_unlock))
 
         if isinstance(box, FOLDER_FORMAT_CLASSES):
-            # Asserts to please the type checker.
-            assert hasattr(box, "list_folders")
-            assert hasattr(box, "get_folder")
+            # The type checker cannot narrow on a tuple built at import time.
+            box = cast("Maildir | MH | EML", box)
             for folder_id in box.list_folders():
                 logging.info(f"Opening subfolder {folder_id} ...")
                 folder_list += open_subfolders(box.get_folder(folder_id), force_unlock)

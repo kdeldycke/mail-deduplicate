@@ -110,10 +110,7 @@ def settings_fingerprint(conf: Config) -> str:
     The two versions go in with the settings, so a database of an earlier release
     is discarded the same way when either moved.
     """
-    material = "\n".join(
-        f"{key}={conf[key]!r}"  # type: ignore[literal-required]
-        for key in CACHED_SETTINGS
-    )
+    material = "\n".join(f"{key}={conf[key]!r}" for key in CACHED_SETTINGS)
     return hashlib.sha256(
         f"{SCHEMA_VERSION}\n{HASHING_VERSION}\n{material}".encode()
     ).hexdigest()

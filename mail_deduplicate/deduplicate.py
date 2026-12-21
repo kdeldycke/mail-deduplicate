@@ -753,7 +753,7 @@ def _load_worker_mail(source_path: str, mail_id: str, path: str) -> DedupMailMix
     mail.mail_id = mail_id
     mail._path_override = path
     mail.conf = _WORKER["conf"]
-    return mail  # type: ignore[no-any-return]
+    return mail
 
 
 def _worker_stub(source_path: str, mail_id: str, path: str) -> DedupMailMixin:
@@ -1704,7 +1704,7 @@ class Deduplicate:
         """Returns a text report of user-friendly statistics and metrics."""
         self.step = "reporting"
         ctx = get_current_context()
-        render_table = ctx.find_root().render_table  # type: ignore[attr-defined]
+        render_table = ctx.find_root().render_table  # ty: ignore[missing-attribute]
 
         output = ""
         for category, title in (("mail", "Mails"), ("set", "Duplicate sets")):

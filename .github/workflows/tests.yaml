@@ -86,6 +86,8 @@ jobs:
     timeout-minutes: 15
     outputs:
       metadata: ${{ steps.metadata.outputs.metadata }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -97,7 +99,7 @@ jobs:
           uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.6.0' show-metadata
           --output-format github-json --output "$GITHUB_OUTPUT"
           cli_scripts main_cli_script import_name package_name
-          test_matrix test_matrix_pr latest_stable_python
+          test_matrix test_matrix_pr latest_stable_python npm_min_release_age_days
 
   tests:
     needs:
@@ -132,6 +134,8 @@ jobs:
       # Python CLI frameworks like Click then raise UnicodeEncodeError on non-ASCII output. The Linux
       # and macOS runners already default to UTF-8, so the variable changes nothing there.
       PYTHONIOENCODING: utf8
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -249,6 +253,8 @@ jobs:
     runs-on: ubuntu-26.04
     # Wider than the default: this job provisions a toolchain, so its runtime tracks how much it has to install.
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -303,6 +309,10 @@ jobs:
     steps:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          # The job checks out no code, so the workdir is empty by design. The default `cache-dependency-glob` then
+          # matches no file, and the cache would never invalidate.
+          enable-cache: false
+          ignore-empty-workdir: true
           version: "0.13.9"
       - name: Install Python
         run: uv --no-progress venv --python "${PYTHON_VERSION}"
@@ -355,8 +365,12 @@ jobs:
           done
           uv --no-progress pip uninstall "$PACKAGE"
       - name: Run CLI via pipx
+        env:
+          # pipx is a tool of this job, not its subject, so its install keeps the cooldown that the job lifts. The
+          # `pipx run` calls below go through uv, and keep the zero window of the job.
+          COOLDOWN_DAYS: ${{ fromJSON(needs.metadata.outputs.metadata).npm_min_release_age_days }}
         run: |
-          uv --no-progress tool install 'pipx==1.21.3'
+          uv --no-progress tool install --exclude-newer "P${COOLDOWN_DAYS}D" 'pipx==1.21.3'
           for script in $CLI_SCRIPTS; do
             # `pipx run <script>` resolves the script name as a PyPI package, just
             # like a bare `uvx <script>` above; skip it when the two differ.

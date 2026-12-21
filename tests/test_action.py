@@ -20,6 +20,7 @@ import os
 from mailbox import MH, Maildir, mbox
 from pathlib import Path
 from string import ascii_lowercase
+from types import FunctionType
 
 import pytest
 from extra_platforms.pytest import skip_windows
@@ -106,7 +107,7 @@ def test_action_definition(action):
 
     # Every action decomposes into a registered operation and a target subset.
     operation = OPERATIONS[action.verb]
-    assert callable(operation)
+    assert isinstance(operation, FunctionType)
     assert operation.__name__ == f"{action.verb}_mails"
     assert action.value == (
         f"{action.verb}-discarded"

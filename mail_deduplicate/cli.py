@@ -392,10 +392,10 @@ class MdedupCommand(Command):
     ```
     """
 
-    def format_help(
+    def format_help(  # ty: ignore[incompatible-method-override]
         self,
-        ctx: Context,  # type: ignore[override]
-        formatter: HelpFormatter,  # type: ignore[override]
+        ctx: Context,
+        formatter: HelpFormatter,
     ) -> None:
         """Extend the help screen with the description of all available strategies."""
         # Populate the formatter with the default help screen content.

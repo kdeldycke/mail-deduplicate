@@ -251,12 +251,12 @@ def test_captures_run_outside_any_agent(monkeypatch):
     class Spy(UserDict):
         """An empty environment that records every variable looked up in it."""
 
-        def __contains__(self, name):
-            read.add(name)
+        def __contains__(self, key):
+            read.add(key)
             return False
 
-        def get(self, name, default=None):
-            read.add(name)
+        def get(self, key, default=None):
+            read.add(key)
             return default
 
     names: set[str] = set()
