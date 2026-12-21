@@ -20,7 +20,7 @@ from __future__ import annotations
 import logging
 import re
 from enum import StrEnum
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 from click_extra import (
     BadParameter,
@@ -278,7 +278,7 @@ class RegexpType(ParamType):
         as text, and so does this type.
         """
         if isinstance(value, re.Pattern):
-            return value
+            return cast("re.Pattern[str]", value)
         try:
             return re.compile(str(value))
         # Besides `re.error`, conflicting flags raise `ValueError`, a repetition count

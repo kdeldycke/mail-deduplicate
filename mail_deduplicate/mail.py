@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
     from mailbox import Mailbox, _ProxyFile
 
+    from click_extra import Context
+
     from .cli import Config
 
 
@@ -614,7 +616,7 @@ class DedupMailMixin(Message):
         ctx = get_current_context(silent=True)
         renderer = render_table
         if ctx is not None:
-            renderer = ctx.find_root().render_table  # ty: ignore[missing-attribute]
+            renderer = cast("Context", ctx.find_root()).render_table
         return "\n" + renderer(
             table_data, headers=headers, max_column_widths=(None, "auto")
         )

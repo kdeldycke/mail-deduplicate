@@ -231,7 +231,7 @@ class HashCache:
                 (source_path,),
             ).fetchone()
             if row:
-                source_id = row[0]
+                source_id = int(row[0])
             else:
                 cursor = self.connection.execute(
                     "INSERT INTO sources (path) VALUES (?)",

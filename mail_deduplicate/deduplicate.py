@@ -63,6 +63,7 @@ if TYPE_CHECKING:
     from mailbox import Mailbox
 
     from click._termui_impl import ProgressBar
+    from click_extra import Context
 
     from .cli import Config
     from .mail import DedupMailMixin
@@ -221,12 +222,13 @@ class BodyHasher(StrEnum):
     @property
     def function(self) -> Callable[[DedupMailMixin], str]:
         """The callable producing this member's body hash for one mail."""
-        return {
+        functions: dict[BodyHasher, Callable[[DedupMailMixin], str]] = {
             BodyHasher.SKIP: lambda _: "",
             BodyHasher.RAW: lambda mail: mail.hash_raw_body,
             BodyHasher.DECODED: lambda mail: mail.hash_decoded_body,
             BodyHasher.NORMALIZED: lambda mail: mail.hash_normalized_body,
-        }[self]
+        }
+        return functions[self]
 
 
 class DuplicateSet:
@@ -748,7 +750,7 @@ def _load_worker_mail(source_path: str, mail_id: str, path: str) -> DedupMailMix
     location it was opened from: out here there is no box to derive either from.
     """
     with open(path, "rb") as handle:
-        mail = _WORKER["message_class"](handle)
+        mail = cast("DedupMailMixin", _WORKER["message_class"](handle))
     mail.source_path = source_path
     mail.mail_id = mail_id
     mail._path_override = path
@@ -1704,7 +1706,7 @@ class Deduplicate:
         """Returns a text report of user-friendly statistics and metrics."""
         self.step = "reporting"
         ctx = get_current_context()
-        render_table = ctx.find_root().render_table  # ty: ignore[missing-attribute]
+        render_table = cast("Context", ctx.find_root()).render_table
 
         output = ""
         for category, title in (("mail", "Mails"), ("set", "Duplicate sets")):
@@ -1722,9 +1724,11 @@ class Deduplicate:
             ]
             # Only the renderer knows whether wrapping applies: pre-wrapping the
             # descriptions here would bake line breaks into the cells of the
-            # structured formats, and break the `vertical` layout.
+            # structured formats, and break the `vertical` layout. The counts stay
+            # integers, which the structured formats write as numbers, though
+            # click-extra declares each cell as a string or `None`.
             output += render_table(
-                table,
+                table,  # ty: ignore[invalid-argument-type]
                 headers=(title, "Metric", "Description"),
                 max_column_widths=(None, None, "auto"),
             )

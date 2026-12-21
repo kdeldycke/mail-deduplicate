@@ -202,7 +202,7 @@ class EML(Mailbox):
                 if not filename.startswith(".") and filename.lower().endswith(".eml"):
                     yield os.path.relpath(os.path.join(dirpath, filename), self._path)
 
-    def __contains__(self, key) -> bool:
+    def __contains__(self, key: str) -> bool:
         if self._single is not None:
             return key == self._single and os.path.isfile(self._path)
         return key.lower().endswith(".eml") and os.path.isfile(self._full_path(key))
@@ -759,7 +759,7 @@ def open_subfolders(box: Mailbox, force_unlock: bool) -> list[Mailbox]:
     `tmp`, like in a `git` copy. Its mails are not read, and a warning names it, at
     any depth of the tree.
     """
-    folder_list = []
+    folder_list: list[Mailbox] = []
 
     try:
         if lacks_new(box):
