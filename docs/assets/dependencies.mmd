@@ -14,12 +14,12 @@ flowchart LR
     beautifulsoup4(["`beautifulsoup4`"])
     cloup(["`cloup`"])
     markdown_it_py(["`markdown-it-py`"])
+    pluggy(["`pluggy`"])
     accessible_pygments(["`accessible-pygments`"])
     click_0(["`click`"])
     colorama(["`colorama`"])
     extra_platforms(["`extra-platforms`"])
     mdit_py_plugins(["`mdit-py-plugins`"])
-    pluggy(["`pluggy`"])
     pyyaml(["`pyyaml`"])
     sphinx_basic_ng(["`sphinx-basic-ng`"])
     sphinx_last_updated_by_git(["`sphinx-last-updated-by-git`"])
@@ -55,9 +55,9 @@ flowchart LR
         pytest{{"`pytest >=9`"}}
         myst_parser{{"`myst-parser >=5.2`"}}
         furo{{"`furo >=2025.9.25`"}}
+        pytest_xdist{{"`pytest-xdist >=3.7`"}}
         sphinx_autodoc_typehints{{"`sphinx-autodoc-typehints >=2.4`"}}
         pytest_cov{{"`pytest-cov >=7`"}}
-        pytest_xdist{{"`pytest-xdist >=3.7`"}}
         sphinx_datatables{{"`sphinx-datatables >=1`"}}
         sphinxcontrib_mermaid{{"`sphinxcontrib-mermaid >=1.2.3`"}}
         sphinxcontrib_jquery{{"`sphinxcontrib-jquery >=4`"}}
@@ -72,8 +72,8 @@ flowchart LR
 
     subgraph grp_test [--group test]
         grp_test_pytest{{"`pytest >=9`"}}
-        grp_test_pytest_cov{{"`pytest-cov >=7`"}}
         grp_test_pytest_xdist{{"`pytest-xdist >=3.7`"}}
+        grp_test_pytest_cov{{"`pytest-cov >=7`"}}
         grp_test_coverage{{"`coverage >=7.11`"}}
         grp_test_pytest_github_actions_annotate_failures{{"`pytest-github-actions-annotate-failures >=0.2`"}}
         grp_test_pytest_randomly{{"`pytest-randomly >=3.3.1`"}}
@@ -112,8 +112,8 @@ flowchart LR
     click_extra --> wcwidth
     pytest --> pygments
     pytest --> packaging
-    pytest --> colorama
     pytest --> pluggy
+    pytest --> colorama
     pytest --> iniconfig
     myst_parser --> sphinx
     myst_parser --> docutils
@@ -126,16 +126,17 @@ flowchart LR
     furo --> beautifulsoup4
     furo --> accessible_pygments
     furo --> sphinx_basic_ng
+    pytest_xdist --> pytest
+    pytest_xdist --> pluggy
+    pytest_xdist --> execnet
+    pytest_xdist --> psutil
     sphinx_autodoc_typehints --> sphinx
     sphinx_autodoc_typehints --> pygments
     sphinx_autodoc_typehints --> docutils
     sphinx_autodoc_typehints --> typing_extensions
     pytest_cov --> pytest
-    pytest_cov --> coverage
     pytest_cov --> pluggy
-    pytest_xdist --> pytest
-    pytest_xdist --> execnet
-    pytest_xdist --> psutil
+    pytest_cov --> coverage
     sphinx_datatables --> sphinx
     sphinx_datatables --> packaging
     sphinx_datatables --> sphinxcontrib_jquery
@@ -170,8 +171,8 @@ flowchart LR
     mail_deduplicate -.-> grp_docs
     mail_deduplicate -.-> grp_test
     grp_test_pytest -.- pytest
-    grp_test_pytest_cov -.- pytest_cov
     grp_test_pytest_xdist -.- pytest_xdist
+    grp_test_pytest_cov -.- pytest_cov
     grp_test_coverage -.- coverage
     grp_test_pytest_github_actions_annotate_failures -.- pytest_github_actions_annotate_failures
     grp_test_pytest_randomly -.- pytest_randomly
@@ -240,8 +241,8 @@ flowchart LR
     click wcmatch "https://pypi.org/project/wcmatch/" _blank
     click wcwidth "https://pypi.org/project/wcwidth/" _blank
     click grp_test_pytest "https://pypi.org/project/pytest/" _blank
-    click grp_test_pytest_cov "https://pypi.org/project/pytest-cov/" _blank
     click grp_test_pytest_xdist "https://pypi.org/project/pytest-xdist/" _blank
+    click grp_test_pytest_cov "https://pypi.org/project/pytest-cov/" _blank
     click grp_test_coverage "https://pypi.org/project/coverage/" _blank
     click grp_test_pytest_github_actions_annotate_failures "https://pypi.org/project/pytest-github-actions-annotate-failures/" _blank
     click grp_test_pytest_randomly "https://pypi.org/project/pytest-randomly/" _blank
@@ -266,8 +267,8 @@ flowchart LR
     style sphinxcontrib_mermaid stroke-width:3px
     style sphinxext_opengraph stroke-width:3px
     style grp_test_pytest stroke-width:3px,stroke-dasharray:5 5
-    style grp_test_pytest_cov stroke-width:3px,stroke-dasharray:5 5
     style grp_test_pytest_xdist stroke-width:3px,stroke-dasharray:5 5
+    style grp_test_pytest_cov stroke-width:3px,stroke-dasharray:5 5
     style grp_test_coverage stroke-width:3px,stroke-dasharray:5 5
     style grp_test_pytest_github_actions_annotate_failures stroke-width:3px,stroke-dasharray:5 5
     style grp_test_pytest_randomly stroke-width:3px,stroke-dasharray:5 5
