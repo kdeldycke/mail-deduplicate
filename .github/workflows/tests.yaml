@@ -11,6 +11,8 @@ name: 🔬 Tests
       - pyproject.toml
       - uv.lock
       - .github/workflows/tests.yaml
+      - docs/**
+      - readme.md
   pull_request:
     branches-ignore:
       # This filter matches the PR's *base* branch (always `main`), not its
@@ -30,6 +32,8 @@ name: 🔬 Tests
       - pyproject.toml
       - uv.lock
       - .github/workflows/tests.yaml
+      - docs/**
+      - readme.md
   schedule:
     # Run tests monthly to catch regressions from dependency or environment changes.
     - cron: "17 9 1 * *"
