@@ -374,7 +374,7 @@ jobs:
           # `pipx run` calls below go through uv, and keep the zero window of the job.
           COOLDOWN_DAYS: ${{ fromJSON(needs.metadata.outputs.metadata).npm_min_release_age_days }}
         run: |
-          uv --no-progress tool install --exclude-newer "P${COOLDOWN_DAYS}D" 'pipx==1.21.3'
+          uv --no-progress tool install --exclude-newer "P${COOLDOWN_DAYS}D" 'pipx==1.22.0'
           for script in $CLI_SCRIPTS; do
             # `pipx run <script>` resolves the script name as a PyPI package, just
             # like a bare `uvx <script>` above; skip it when the two differ.
